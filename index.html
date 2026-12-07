@@ -71,7 +71,15 @@ try { if (localStorage.getItem("studentFormSubmitted")) location.replace("thanky
 
   .other{margin-top:8px}
   .other[hidden]{display:none}
+  .sub[hidden]{display:none}
   label:has(+ [required])::after{content:" *";color:#b3261e}
+  label:has(+ select[required])::after{content:" *";color:#b3261e}
+
+  /* Honeypot: hidden from people, visible to bots */
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+  /* Invalid fields: only after the person has tried to submit */
+  form.tried input:invalid,form.tried select:invalid{border-color:#b3261e}
 
   /* ---------- Animations ---------- */
   @keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
@@ -128,20 +136,26 @@ try { if (localStorage.getItem("studentFormSubmitted")) location.replace("thanky
   </aside>
 
   <main class="main">
-    <form id="f">
+    <form id="f" novalidate>
       <div class="form-head">
         <h2>Student Profile Details</h2>
         <p>Fields marked * are required.</p>
       </div>
 
+      <!-- Honeypot (bots fill this, people never see it) -->
+      <div class="hp" aria-hidden="true">
+        <label for="website">Website</label>
+        <input id="website" name="Website" type="text" tabindex="-1" autocomplete="off">
+      </div>
+
       <fieldset>
         <legend>Personal details</legend>
         <div class="grid">
-          <div><label for="name">Name </label><input id="name" name="Name" required></div>
-          <div><label for="number">Number </label><input id="number" name="Number" type="tel" required></div>
+          <div><label for="name">Name </label><input id="name" name="Name" autocomplete="name" required></div>
+          <div><label for="number">Number </label><input id="number" name="Number" type="tel" inputmode="tel" autocomplete="tel" pattern="[0-9+\s\-]{10,15}" title="Enter a valid phone number (10 to 15 digits)" required></div>
           <div><label for="dob">Date of birth </label><input id="dob" name="Date of birth" type="date" required></div>
           <div><label for="age">Age</label><input id="age" name="Age" readonly></div>
-          <div><label for="email">Email ID </label><input id="email" name="Email ID" type="email" required></div>
+          <div><label for="email">Email ID </label><input id="email" name="Email ID" type="email" autocomplete="email" required></div>
           <div><label for="place">Place </label><input id="place" name="Place" required></div>
         </div>
       </fieldset>
@@ -149,26 +163,47 @@ try { if (localStorage.getItem("studentFormSubmitted")) location.replace("thanky
       <fieldset>
         <legend>Education</legend>
         <div class="grid">
-          <div class="full"><label for="qual">Highest qualification</label><select id="qual" name="Highest qualification" required><option value="">Select</option><option>10th</option><option>12th</option><option>Diploma</option><option>Graduate</option><option>PG</option></select></div>
+          <div class="full"><label for="qual">Highest qualification</label><select id="qual" name="Highest qualification" data-status required><option value="">Select</option><option>10th</option><option>12th</option><option>Diploma</option><option>Graduate</option><option>PG</option></select></div>
+          <div class="sub" data-for="qual" data-show="PG" data-req="PG" hidden><label for="pguni">PG University</label><input id="pguni" name="PG university"></div>
+          <div class="sub" data-for="qual" data-show="PG" data-req="PG" hidden><label for="pgstr">PG Stream</label><input id="pgstr" name="PG stream"></div>
+          <div class="sub" data-for="qual" data-show="PG" data-req="PG" hidden><label for="pgcgpa">PG CGPA</label><input id="pgcgpa" name="PG CGPA" inputmode="decimal" pattern="[0-9]{1,2}(\.[0-9]{1,2})?" title="Enter a number like 8 or 8.5"></div>
+          <div class="sub" data-for="qual" data-show="PG" data-req="PG" hidden><label for="pgyr">PG Year of passout</label><input id="pgyr" name="PG year of passout" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter a 4 digit year, e.g. 2025"></div>
+          <div class="sub" data-for="qual" data-show="PG" hidden><label for="pgbk">PG Backlogs (optional)</label><input id="pgbk" name="PG backlogs" maxlength="100" placeholder="(e.g. Subject, Subject)"></div>
 
-          <div><label for="y10">10th pass-out year</label><input id="y10" name="10th pass-out year" inputmode="numeric" maxlength="4" required></div>
-          <div><label for="p10">10th percentage</label><input id="p10" name="10th percentage" required></div>
-          <div class="full"><label for="b10">10th board</label>
-            <select id="b10" name="10th board" data-other="b10other" required><option value="">Select</option><option>State Board</option><option>CBSE</option><option>ICSE</option><option>NIOS</option><option>Other</option></select>
-            <input class="other" id="b10other" placeholder="Enter your 10th board" hidden>
-          </div>
+          <div class="full"><label for="st10">10th</label>
+            <select id="st10" name="10th status" data-status required><option value="">Select</option><option>Completed</option><option>Not completed</option><option>Pursuing</option></select></div>
+          <div class="sub" data-for="st10" data-show="Completed,Pursuing" data-req="Completed" hidden><label for="y10">10th pass-out year</label><input id="y10" name="10th pass-out year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter a 4 digit year, e.g. 2022"></div>
+          <div class="sub" data-for="st10" data-show="Completed" data-req="Completed" hidden><label for="p10">10th percentage</label><input id="p10" name="10th percentage" inputmode="decimal" pattern="[0-9]{1,3}(\.[0-9]{1,2})?" title="Enter a number like 85 or 85.5"></div>
+          <div class="sub full" data-for="st10" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="b10">10th board</label>
+            <select id="b10" name="10th board" data-other="b10other"><option value="">Select</option><option>State Board</option><option>CBSE</option><option>ICSE</option><option>NIOS</option><option>Other</option></select>
+            <input class="other" id="b10other" placeholder="Enter your 10th board" hidden></div>
+          <div class="sub" data-for="st10" data-show="Completed" hidden><label for="bk10">10th backlogs (optional)</label><input id="bk10" name="10th backlogs" maxlength="100" placeholder="(e.g. Subject, Subject)"></div>
+          <div class="full"><label for="st12">12th</label>
+            <select id="st12" name="12th status" data-status required><option value="">Select</option><option>Completed</option><option>Not completed</option><option>Pursuing</option></select></div>
+          <div class="sub" data-for="st12" data-show="Completed,Pursuing" data-req="Completed" hidden><label for="y12">12th pass-out year</label><input id="y12" name="12th pass-out year" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter a 4 digit year, e.g. 2022"></div>
+          <div class="sub" data-for="st12" data-show="Completed" data-req="Completed" hidden><label for="p12">12th percentage</label><input id="p12" name="12th percentage" inputmode="decimal" pattern="[0-9]{1,3}(\.[0-9]{1,2})?" title="Enter a number like 85 or 85.5"></div>
+          <div class="sub full" data-for="st12" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="b12">12th board</label>
+            <select id="b12" name="12th board" data-other="b12other"><option value="">Select</option><option>State Board</option><option>CBSE</option><option>ICSE</option><option>NIOS</option><option>Other</option></select>
+            <input class="other" id="b12other" placeholder="Enter your 12th board" hidden></div>
+          <div class="sub full" data-for="st12" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="s12">12th stream</label>
+            <select id="s12" name="12th stream" data-other="s12other"><option value="">Select</option><option>Science</option><option>Commerce</option><option>Humanities</option><option>Other</option></select>
+            <input class="other" id="s12other" placeholder="Enter your stream" hidden></div>
+          <div class="sub" data-for="st12" data-show="Completed" hidden><label for="bk12">12th backlogs (optional)</label><input id="bk12" name="12th backlogs" maxlength="100" placeholder="(e.g. Subject, Subject)"></div>
+          <div class="full"><label for="dip">Diploma</label>
+            <select id="dip" name="Diploma status" data-status required><option value="">Select</option><option>Completed</option><option>Not completed</option><option>Pursuing</option></select></div>
+          <div class="sub" data-for="dip" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="dipuni">University</label><input id="dipuni" name="Diploma university"></div>
+          <div class="sub" data-for="dip" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="dipstr">Stream</label><input id="dipstr" name="Diploma stream"></div>
+          <div class="sub" data-for="dip" data-show="Completed" data-req="Completed" hidden><label for="dipcgpa">CGPA</label><input id="dipcgpa" name="Diploma CGPA" inputmode="decimal" pattern="[0-9]{1,2}(\.[0-9]{1,2})?" title="Enter a number like 8 or 8.5"></div>
+          <div class="sub" data-for="dip" data-show="Completed,Pursuing" data-req="Completed" hidden><label for="dipyr">Year of passout</label><input id="dipyr" name="Diploma year of passout" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter a 4 digit year, e.g. 2025"></div>
+          <div class="sub" data-for="dip" data-show="Completed" hidden><label for="dipbk">Backlogs (optional)</label><input id="dipbk" name="Diploma backlogs" maxlength="100" placeholder="(e.g. Subject, Subject)"></div>
+          <div class="full"><label for="deg">Degree</label>
+            <select id="deg" name="Degree status" data-status required><option value="">Select</option><option>Completed</option><option>Not completed</option><option>Pursuing</option></select></div>
+          <div class="sub" data-for="deg" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="deguni">University</label><input id="deguni" name="Degree university"></div>
+          <div class="sub" data-for="deg" data-show="Completed,Pursuing" data-req="Completed,Pursuing" hidden><label for="degstr">Stream</label><input id="degstr" name="Degree stream"></div>
+          <div class="sub" data-for="deg" data-show="Completed" data-req="Completed" hidden><label for="degcgpa">CGPA</label><input id="degcgpa" name="Degree CGPA" inputmode="decimal" pattern="[0-9]{1,2}(\.[0-9]{1,2})?" title="Enter a number like 8 or 8.5"></div>
+          <div class="sub" data-for="deg" data-show="Completed,Pursuing" data-req="Completed" hidden><label for="degyr">Year of passout</label><input id="degyr" name="Degree year of passout" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" title="Enter a 4 digit year, e.g. 2025"></div>
+          <div class="sub" data-for="deg" data-show="Completed" hidden><label for="degbk">Backlogs (optional)</label><input id="degbk" name="Degree backlogs" maxlength="100" placeholder="(e.g. Subject, Subject)"></div>
 
-          <div><label for="y12">12th pass-out year</label><input id="y12" name="12th pass-out year" inputmode="numeric" maxlength="4" required></div>
-          <div><label for="p12">12th percentage</label><input id="p12" name="12th percentage" required></div>
-          <div class="full"><label for="b12">12th board</label>
-            <select id="b12" name="12th board" data-other="b12other" required><option value="">Select</option><option>State Board</option><option>CBSE</option><option>ICSE</option><option>NIOS</option><option>Other</option></select>
-            <input class="other" id="b12other" placeholder="Enter your 12th board" hidden>
-          </div>
-
-          <div class="full"><label for="s12">12th stream</label>
-            <select id="s12" name="12th stream" data-other="s12other" required><option value="">Select</option><option>Science</option><option>Commerce</option><option>Humanities</option><option>Other</option></select>
-            <input class="other" id="s12other" placeholder="Enter your stream" hidden>
-          </div>
 
           <div class="full"><label for="work">Work experience, if any</label><textarea id="work" name="Work experience" rows="2"></textarea></div>
         </div>
@@ -201,30 +236,55 @@ try { if (localStorage.getItem("studentFormSubmitted")) location.replace("thanky
 </div>
 
 <script>
-// Paste your Google Apps Script Web App URL here
+// Google Apps Script Web App URL
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxlF7jNnAoJqExpVsiWYfaQCmN__LSs0lAwCu4p4I2lwsmXgk-RWabSjolDLJ_ecZaQ/exec";
 
 const f = document.getElementById("f"), msg = document.getElementById("msg"), btn = document.getElementById("btn");
 
-document.querySelectorAll("select[data-other]").forEach(sel => {
+/* "Other" boxes for board / stream selects */
+function syncOther(sel) {
   const box = document.getElementById(sel.dataset.other);
-  sel.addEventListener("change", () => {
-    const show = sel.value === "Other";
-    box.hidden = !show;
-    box.required = show;
-    if (!show) box.value = "";
-  });
+  const show = sel.value === "Other" && !sel.disabled;
+  box.hidden = !show;
+  box.required = show;
+  if (!show) box.value = "";
+}
+document.querySelectorAll("select[data-other]").forEach(sel => {
+  sel.addEventListener("change", () => syncOther(sel));
 });
 
 f.addEventListener("reset", () => setTimeout(() => {
+  document.querySelectorAll("select[data-status]").forEach(syncStatus);
   document.querySelectorAll(".other").forEach(b => { b.hidden = true; b.required = false; });
 }, 0));
 
-document.getElementById("dob").addEventListener("change", e => {
-  const d = new Date(e.target.value); if (isNaN(d)) return;
+/* Diploma / Degree status: show the right boxes */
+function syncStatus(sel) {
+  document.querySelectorAll('.sub[data-for="' + sel.id + '"]').forEach(w => {
+    const show = w.dataset.show.split(",").includes(sel.value);
+    const req = (w.dataset.req || "").split(",").includes(sel.value);
+    w.hidden = !show;
+    w.querySelectorAll("input:not(.other),select").forEach(el => {
+      el.disabled = !show;
+      el.required = show && req;
+      if (!show) el.value = "";
+      if (el.dataset.other) syncOther(el);
+    });
+  });
+}
+document.querySelectorAll("select[data-status]").forEach(sel => {
+  sel.addEventListener("change", () => syncStatus(sel));
+});
+
+/* DOB: no future dates, age auto-calculated */
+const dob = document.getElementById("dob");
+dob.max = new Date().toISOString().split("T")[0];
+dob.addEventListener("change", e => {
+  const d = new Date(e.target.value);
+  if (isNaN(d)) { document.getElementById("age").value = ""; return; }
   const t = new Date(); let a = t.getFullYear() - d.getFullYear();
   if (t < new Date(t.getFullYear(), d.getMonth(), d.getDate())) a--;
-  document.getElementById("age").value = a;
+  document.getElementById("age").value = a >= 0 ? a : "";
 });
 
 const toBase64 = file => new Promise((res, rej) => {
@@ -241,18 +301,34 @@ function markDone() {
 
 f.addEventListener("submit", async e => {
   e.preventDefault();
+
+  /* Bot caught by honeypot: pretend success, send nothing */
+  if (document.getElementById("website").value) { markDone(); return; }
+
+  /* Browser validation (novalidate on the form, so we run it ourselves) */
+  f.classList.add("tried");
+  if (!f.checkValidity()) {
+    msg.className = "err";
+    msg.textContent = "Please fix the highlighted fields.";
+    f.reportValidity();
+    return;
+  }
+
   const file = document.getElementById("cv").files[0];
   if (file && file.size > 5 * 1024 * 1024) { msg.className = "err"; msg.textContent = "CV is larger than 5 MB."; return; }
+
   btn.disabled = true; msg.className = ""; msg.textContent = "Submitting...";
+  let done = false;
   try {
     const data = {};
     new FormData(f).forEach((v, k) => { if (!(v instanceof File)) data[k] = v; });
+    delete data["Website"];
     data["Age"] = document.getElementById("age").value;
     document.querySelectorAll("select[data-other]").forEach(sel => {
-    if (sel.value === "Other") {
-      const v = document.getElementById(sel.dataset.other).value.trim();
-      data[sel.name] = v || "Other";
-    }
+      if (sel.value === "Other" && !sel.disabled) {
+        const v = document.getElementById(sel.dataset.other).value.trim();
+        data[sel.name] = v || "Other";
+      }
     });
     if (file) {
       data.cvName = file.name;
@@ -261,12 +337,15 @@ f.addEventListener("submit", async e => {
     }
     const r = await fetch(SCRIPT_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(data) });
     const j = await r.json();
-if (!j.ok && j.error !== "duplicate") throw new Error(j.error || "Failed");
-markDone();
+    if (!j.ok && j.error !== "duplicate") throw new Error(j.error || "Failed");
+    done = true;
+    markDone();
   } catch (err) {
     msg.className = "err"; msg.textContent = "Could not submit. Please try again. (" + err.message + ")";
-  } finally { btn.disabled = false; }
+  } finally { if (!done) btn.disabled = false; }
 });
+
+document.querySelectorAll("select[data-status]").forEach(syncStatus);
 </script>
 </body>
 </html>
